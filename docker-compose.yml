@@ -1,36 +1,41 @@
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2019-latest
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: adn-sqlserver
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${SQL_PASSWORD}
-      MSSQL_PID: Developer
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD}
+      MSSQL_MEMORY_LIMIT_MB: "1024"
     volumes:
-      - sql_data:/var/opt/mssql
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
     restart: unless-stopped
-
   backend:
-    build:
-      context: ./AngularDotNetProject
-      network: host
+    build: ./AngularDotNetProject
+    image: adn-backend
+    container_name: adn-backend
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Server=db;Database=AngularDotNetProject;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True"
-    ports:
-      - "8081:5002"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=AngularDotNetProject;User Id=sa;Password=${MSSQL_SA_PASSWORD};MultipleActiveResultSets=true"
     depends_on:
-      - db
-    restart: on-failure
-
-  frontend:
-    build:
-      context: ./Angular-app
-      network: host
+      db:
+        condition: service_healthy
     ports:
-      - "3001:80"
+      - "127.0.0.1:9011:5002"
+    restart: unless-stopped
+  frontend:
+    build: ./Angular-app
+    image: adn-frontend
+    container_name: adn-frontend
     depends_on:
       - backend
+    ports:
+      - "127.0.0.1:9010:80"
     restart: unless-stopped
-
 volumes:
-  sql_data:
+  mssql_data:

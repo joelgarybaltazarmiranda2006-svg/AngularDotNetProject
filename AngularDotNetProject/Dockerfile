@@ -1,10 +1,15 @@
-FROM mcr.microsoft.com/dotnet/core/sdk:3.1 AS build
+FROM mcr.microsoft.com/dotnet/sdk:3.1 AS build
 WORKDIR /src
+COPY AngularDotNetProject/AngularDotNetProject.API.csproj AngularDotNetProject/
+COPY AngularDotNetProject.Domain/AngularDotNetProject.Domain.csproj AngularDotNetProject.Domain/
+COPY AngularDotNetProject.Repository/AngularDotNetProject.Repository.csproj AngularDotNetProject.Repository/
+RUN dotnet restore AngularDotNetProject/AngularDotNetProject.API.csproj
 COPY . .
-RUN dotnet publish AngularDotNetProject/AngularDotNetProject.API.csproj -c Release -o /app
+RUN dotnet publish AngularDotNetProject/AngularDotNetProject.API.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/core/aspnet:3.1
+FROM mcr.microsoft.com/dotnet/aspnet:3.1
 WORKDIR /app
 COPY --from=build /app .
+ENV ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 5002
 ENTRYPOINT ["dotnet", "AngularDotNetProject.API.dll"]
