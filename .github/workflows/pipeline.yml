@@ -10,13 +10,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Test
+    runs-on: [self-hosted, angular-final]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar compose y archivos
+        run: |
+          cp "$HOME/eFInal/AngularDotNetProject/.env" .env
+          docker compose config -q
+
   build:
     name: Build
+    needs: test
     runs-on: [self-hosted, angular-final]
     steps:
       - uses: actions/checkout@v4
       - name: Configurar entorno
-        run: cp "$HOME/examen-final/AngularDotNetProject/.env" .env
+        run: cp "$HOME/eFInal/AngularDotNetProject/.env" .env
       - name: Construir imagenes
         run: docker compose build
 
@@ -27,20 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configurar entorno
-        run: cp "$HOME/examen-final/AngularDotNetProject/.env" .env
-      - name: Desplegar servicios
-        run: docker compose up -d --no-build
-
-  verify:
-    name: Verify
-    needs: deploy
-    runs-on: [self-hosted, angular-final]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Configurar entorno
-        run: cp "$HOME/examen-final/AngularDotNetProject/.env" .env
-      - name: Verificar funcionamiento
+        run: cp "$HOME/eFInal/AngularDotNetProject/.env" .env
+      - name: Desplegar y verificar
         run: |
+          docker compose up -d --no-build
           curl --retry 30 --retry-all-errors --retry-delay 3 -fsS http://localhost:8081/api/event
           curl --retry 10 --retry-all-errors --retry-delay 3 -fsS http://localhost:3001/ > /dev/null
           docker compose ps
