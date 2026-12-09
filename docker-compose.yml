@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD}
+      MSSQL_PID: Developer
+    volumes:
+      - sql_data:/var/opt/mssql
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./AngularDotNetProject
+      network: host
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db;Database=AngularDotNetProject;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True"
+    ports:
+      - "8081:5002"
+    depends_on:
+      - db
+    restart: on-failure
+
+  frontend:
+    build:
+      context: ./Angular-app
+      network: host
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  sql_data:

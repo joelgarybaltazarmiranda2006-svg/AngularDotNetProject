@@ -1,0 +1,46 @@
+name: CI-CD Angular DotNet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: angular-final-deployment
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: [self-hosted, angular-final]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar entorno
+        run: cp "$HOME/examen-final/AngularDotNetProject/.env" .env
+      - name: Construir imagenes
+        run: docker compose build
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: [self-hosted, angular-final]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar entorno
+        run: cp "$HOME/examen-final/AngularDotNetProject/.env" .env
+      - name: Desplegar servicios
+        run: docker compose up -d --no-build
+
+  verify:
+    name: Verify
+    needs: deploy
+    runs-on: [self-hosted, angular-final]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar entorno
+        run: cp "$HOME/examen-final/AngularDotNetProject/.env" .env
+      - name: Verificar funcionamiento
+        run: |
+          curl --retry 30 --retry-all-errors --retry-delay 3 -fsS http://localhost:8081/api/event
+          curl --retry 10 --retry-all-errors --retry-delay 3 -fsS http://localhost:3001/ > /dev/null
+          docker compose ps
