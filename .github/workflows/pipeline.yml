@@ -1,5 +1,4 @@
 name: CI-CD Angular DotNet
-
 on:
   push:
     branches: [master]
