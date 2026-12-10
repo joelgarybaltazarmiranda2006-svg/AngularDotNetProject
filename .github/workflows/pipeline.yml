@@ -42,5 +42,5 @@ jobs:
         run: |
           docker compose up -d --no-build
           curl --retry 30 --retry-all-errors --retry-delay 3 -fsS http://localhost:9011/api/event
-          curl --retry 10 --retry-all-errors --retry-delay 3 -fsS http://localhost:3001/ > /dev/null
+          curl --retry 10 --retry-all-errors --retry-delay 3 -fsS http://localhost:9010/ > /dev/null
           docker compose ps
