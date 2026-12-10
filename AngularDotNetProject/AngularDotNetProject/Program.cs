@@ -1,6 +1,6 @@
 using System;
 using System.Threading;
-using AngularDotNetProject.Repository;
+using AngularDotNetProject.Repository.Repository;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
